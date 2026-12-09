@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Sparkles, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -132,7 +132,7 @@ const AuthPage = ({ initialMode = 'signin' }) => {
                     <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                             <span className="p-2 rounded-xl bg-primary/10 text-primary">
-                                <Sparkles className="w-5 h-5" />
+                                <Clock className="w-5 h-5" />
                             </span>
                             <span className="text-xl font-bold tracking-wide">Pomodoro NoteTaker</span>
                         </div>
