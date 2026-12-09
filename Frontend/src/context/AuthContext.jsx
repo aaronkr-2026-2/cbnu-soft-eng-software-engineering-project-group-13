@@ -21,6 +21,7 @@ export const AuthProvider = ({ children }) => {
             setUser(currentUser);
             setAuthLoading(false);
         });
+
         return () => unsubscribe();
     }, []);
 
@@ -28,8 +29,10 @@ export const AuthProvider = ({ children }) => {
         const credential = await createUserWithEmailAndPassword(auth, email, password);
         if (name) {
             await updateProfile(credential.user, { displayName: name });
+            await credential.user.reload();
+            setUser({ ...auth.currentUser });
         }
-        return credential.user;
+        return auth.currentUser;
     };
 
     const signInWithEmail = async ({ email, password }) => {
