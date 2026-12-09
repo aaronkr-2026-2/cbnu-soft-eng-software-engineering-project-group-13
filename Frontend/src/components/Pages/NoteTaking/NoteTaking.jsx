@@ -1,36 +1,23 @@
 import { Trash2, Pin, Plus, Image as ImageIcon, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { notesService } from '../../../utils/api';
+import { useAuth } from '../../../context/AuthContext';
+
+const getNoteId = (note) => note?._id || note?.id;
 
 const NoteTaking = () => {
-    // Local storage state management for notes
-    const [notes, setNotes] = useState(() => {
-        try {
-            const savedNotes = localStorage.getItem('pomodoro_note_taker_notes');
-            if (savedNotes) {
-                const parsed = JSON.parse(savedNotes);
-                if (Array.isArray(parsed)) return parsed;
-            }
-        } catch (e) {
-            console.error('Failed to load notes from localStorage', e);
-        }
+    const { user, authLoading } = useAuth();
 
-        return [
-            {
-                id: '1',
-                title: 'Tech Stack - ReactJs',
-                content: 'Idea - pomodoro clock with a planner',
-                image: '',
-                pinned: true,
-                createdAt: new Date().toISOString(),
-            },
-        ];
-    });
+    const [notes, setNotes] = useState([]);
+    const [isLoadingNotes, setIsLoadingNotes] = useState(true);
 
     // State for new note input box expansion & data
     const [isExpanded, setIsExpanded] = useState(false);
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
     const [image, setImage] = useState('');
+    const [isSavingNew, setIsSavingNew] = useState(false);
 
     // State for active popup modal editing
     const [activeNote, setActiveNote] = useState(null);
@@ -39,15 +26,57 @@ const NoteTaking = () => {
     const fileInputRef = useRef(null);
     const modalFileInputRef = useRef(null);
     const modalTextareaRef = useRef(null);
+    const updateTimerRef = useRef(null);
+    const pendingPatchRef = useRef(null);
 
-    // Save notes to LocalStorage whenever notes state changes
+    // Load notes from MongoDB when user is authenticated
     useEffect(() => {
-        try {
-            localStorage.setItem('pomodoro_note_taker_notes', JSON.stringify(notes));
-        } catch (e) {
-            console.error('Failed to save notes to localStorage', e);
-        }
-    }, [notes]);
+        if (authLoading) return;
+
+        let active = true;
+
+        const fetchNotes = async () => {
+            if (!user) {
+                if (active) {
+                    setNotes([]);
+                    setIsLoadingNotes(false);
+                }
+                return;
+            }
+
+            setIsLoadingNotes(true);
+            try {
+                const data = await notesService.getAll();
+                if (active) {
+                    setNotes(Array.isArray(data) ? data : []);
+                }
+            } catch (error) {
+                console.error('Failed to load notes:', error);
+                if (active) {
+                    toast.error(error?.message || 'Failed to load notes from database.');
+                }
+            } finally {
+                if (active) {
+                    setIsLoadingNotes(false);
+                }
+            }
+        };
+
+        fetchNotes();
+
+        return () => {
+            active = false;
+        };
+    }, [user, authLoading]);
+
+    // Clean up any pending debounced update timer on unmount
+    useEffect(() => {
+        return () => {
+            if (updateTimerRef.current) {
+                clearTimeout(updateTimerRef.current);
+            }
+        };
+    }, []);
 
     // Auto-resize modal textarea based on content height
     useEffect(() => {
@@ -57,9 +86,54 @@ const NoteTaking = () => {
         }
     }, [activeNote?.content, activeNote]);
 
+    const flushPendingUpdate = useCallback(async () => {
+        if (updateTimerRef.current) {
+            clearTimeout(updateTimerRef.current);
+            updateTimerRef.current = null;
+        }
+
+        const pending = pendingPatchRef.current;
+        pendingPatchRef.current = null;
+
+        if (!pending) return;
+
+        try {
+            const updatedFromDb = await notesService.update(pending.id, pending.payload);
+            const targetId = getNoteId(updatedFromDb) || pending.id;
+            setNotes((prev) =>
+                prev.map((note) => (getNoteId(note) === targetId ? updatedFromDb : note))
+            );
+        } catch (error) {
+            console.error('Failed to update note:', error);
+            toast.error(error?.message || 'Could not save note changes.');
+        }
+    }, []);
+
+    const scheduleNoteUpdate = useCallback(
+        (id, payload) => {
+            if (!id) return;
+            pendingPatchRef.current = {
+                id,
+                payload: {
+                    ...(pendingPatchRef.current?.id === id ? pendingPatchRef.current.payload : {}),
+                    ...payload,
+                },
+            };
+
+            if (updateTimerRef.current) {
+                clearTimeout(updateTimerRef.current);
+            }
+
+            updateTimerRef.current = setTimeout(() => {
+                flushPendingUpdate();
+            }, 450);
+        },
+        [flushPendingUpdate]
+    );
+
     // Convert uploaded image to Base64 for new note creation
     const handleImageUpload = (e) => {
-        const file = e.target.files[0];
+        const file = e.target.files?.[0];
         if (!file) return;
 
         const reader = new FileReader();
@@ -71,7 +145,7 @@ const NoteTaking = () => {
 
     // Convert uploaded image to Base64 for active modal note
     const handleModalImageUpload = (e) => {
-        const file = e.target.files[0];
+        const file = e.target.files?.[0];
         if (!file || !activeNote) return;
 
         const reader = new FileReader();
@@ -79,27 +153,40 @@ const NoteTaking = () => {
             const updated = { ...activeNote, image: reader.result };
             setActiveNote(updated);
             updateNoteInList(updated);
+            scheduleNoteUpdate(getNoteId(updated), { image: reader.result });
         };
         reader.readAsDataURL(file);
     };
 
-    const handleAddNote = () => {
-        if (!title.trim() && !content.trim() && !image) {
+    const handleAddNote = async () => {
+        if (isSavingNew) return;
+
+        const trimmedTitle = title.trim();
+        const trimmedContent = content.trim();
+
+        if (!trimmedTitle && !trimmedContent && !image) {
             setIsExpanded(false);
             return;
         }
 
-        const newNote = {
-            id: new Date().getTime().toString(),
-            title: title.trim(),
-            content: content.trim(),
-            image: image,
-            pinned: false,
-            createdAt: new Date().toISOString(),
-        };
+        setIsSavingNew(true);
+        try {
+            const createdNote = await notesService.create({
+                title: trimmedTitle || 'Untitled',
+                content: trimmedContent,
+                image,
+                pinned: false,
+            });
 
-        setNotes([newNote, ...notes]);
-        resetForm();
+            setNotes((prev) => [createdNote, ...prev]);
+            resetForm();
+            toast.success('Note saved!');
+        } catch (error) {
+            console.error('Failed to create note:', error);
+            toast.error(error?.message || 'Failed to save note.');
+        } finally {
+            setIsSavingNew(false);
+        }
     };
 
     const resetForm = () => {
@@ -126,28 +213,73 @@ const NoteTaking = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [title, content, image]);
+    }, [title, content, image, isSavingNew]);
 
-    const handleDeleteNote = (id, e) => {
+    const handleDeleteNote = async (id, e) => {
         if (e) e.stopPropagation();
-        setNotes((prev) => prev.filter((note) => note.id !== id));
-        if (activeNote?.id === id) {
+        if (!id) return;
+
+        const previousNotes = notes;
+        setNotes((prev) => prev.filter((note) => getNoteId(note) !== id));
+        if (activeNote && getNoteId(activeNote) === id) {
+            if (pendingPatchRef.current?.id === id) {
+                pendingPatchRef.current = null;
+            }
             setActiveNote(null);
+        }
+
+        try {
+            await notesService.remove(id);
+            toast.success('Note deleted.');
+        } catch (error) {
+            console.error('Failed to delete note:', error);
+            setNotes(previousNotes);
+            toast.error(error?.message || 'Failed to delete note.');
         }
     };
 
-    const handleTogglePin = (id, e) => {
+    const handleTogglePin = async (id, e) => {
         if (e) e.stopPropagation();
+        if (!id) return;
+
+        const target = notes.find((note) => getNoteId(note) === id);
+        if (!target) return;
+
+        const nextPinned = !target.pinned;
+        const previousNotes = notes;
+
         setNotes((prev) =>
-            prev.map((note) => (note.id === id ? { ...note, pinned: !note.pinned } : note))
+            prev.map((note) => (getNoteId(note) === id ? { ...note, pinned: nextPinned } : note))
         );
-        if (activeNote?.id === id) {
-            setActiveNote((prev) => (prev ? { ...prev, pinned: !prev.pinned } : null));
+        if (activeNote && getNoteId(activeNote) === id) {
+            setActiveNote((prev) => (prev ? { ...prev, pinned: nextPinned } : null));
+        }
+
+        try {
+            const updated = await notesService.update(id, { pinned: nextPinned });
+            setNotes((prev) =>
+                prev.map((note) => (getNoteId(note) === id ? updated : note))
+            );
+        } catch (error) {
+            console.error('Failed to toggle pin:', error);
+            setNotes(previousNotes);
+            if (activeNote && getNoteId(activeNote) === id) {
+                setActiveNote((prev) => (prev ? { ...prev, pinned: !nextPinned } : null));
+            }
+            toast.error(error?.message || 'Could not update pin status.');
         }
     };
 
     const updateNoteInList = (updatedNote) => {
-        setNotes((prev) => prev.map((note) => (note.id === updatedNote.id ? updatedNote : note)));
+        const targetId = getNoteId(updatedNote);
+        setNotes((prev) =>
+            prev.map((note) => (getNoteId(note) === targetId ? updatedNote : note))
+        );
+    };
+
+    const handleCloseModal = async () => {
+        await flushPendingUpdate();
+        setActiveNote(null);
     };
 
     const pinnedNotes = notes.filter((n) => n.pinned);
@@ -220,16 +352,18 @@ const NoteTaking = () => {
                                     <button
                                         type="button"
                                         onClick={resetForm}
-                                        className="px-4 py-1.5 text-xs font-semibold text-gray-300 hover:bg-gray-700/50 rounded-lg transition"
+                                        disabled={isSavingNew}
+                                        className="px-4 py-1.5 text-xs font-semibold text-gray-300 hover:bg-gray-700/50 rounded-lg transition disabled:opacity-50"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleAddNote}
-                                        className="px-4 py-1.5 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 rounded-lg shadow transition"
+                                        disabled={isSavingNew}
+                                        className="px-4 py-1.5 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 rounded-lg shadow transition disabled:opacity-50"
                                     >
-                                        Done
+                                        {isSavingNew ? 'Saving...' : 'Done'}
                                     </button>
                                 </div>
                             </div>
@@ -253,55 +387,61 @@ const NoteTaking = () => {
                 </div>
 
                 <div className="w-full space-y-8">
-                    {/* Pinned Notes Section */}
-                    {pinnedNotes.length > 0 && (
-                        <div>
-                            <h2 className="text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3 px-1">
-                                PINNED
-                            </h2>
-                            {/* Google Keep Masonry Grid */}
-                            <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
-                                {pinnedNotes.map((note) => (
-                                    <NoteCard
-                                        key={note.id}
-                                        note={note}
-                                        onDelete={handleDeleteNote}
-                                        onTogglePin={handleTogglePin}
-                                        onClick={() => setActiveNote(note)}
-                                    />
-                                ))}
-                            </div>
+                    {isLoadingNotes ? (
+                        <div className="flex justify-center py-20">
+                            <span className="loading loading-spinner loading-lg text-blue-500" />
                         </div>
-                    )}
-
-                    {/* Other Notes Section */}
-                    {otherNotes.length > 0 && (
-                        <div>
+                    ) : (
+                        <>
+                            {/* Pinned Notes Section */}
                             {pinnedNotes.length > 0 && (
-                                <h2 className="text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3 px-1">
-                                    OTHERS
-                                </h2>
+                                <div>
+                                    <h2 className="text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3 px-1">
+                                        PINNED
+                                    </h2>
+                                    <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
+                                        {pinnedNotes.map((note) => (
+                                            <NoteCard
+                                                key={getNoteId(note)}
+                                                note={note}
+                                                onDelete={handleDeleteNote}
+                                                onTogglePin={handleTogglePin}
+                                                onClick={() => setActiveNote(note)}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
                             )}
-                            {/* Google Keep Masonry Grid */}
-                            <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
-                                {otherNotes.map((note) => (
-                                    <NoteCard
-                                        key={note.id}
-                                        note={note}
-                                        onDelete={handleDeleteNote}
-                                        onTogglePin={handleTogglePin}
-                                        onClick={() => setActiveNote(note)}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
 
-                    {/* Empty State */}
-                    {notes.length === 0 && (
-                        <div className="text-center py-20 text-gray-500">
-                            <p className="text-lg">No notes yet. Take a note above!</p>
-                        </div>
+                            {/* Other Notes Section */}
+                            {otherNotes.length > 0 && (
+                                <div>
+                                    {pinnedNotes.length > 0 && (
+                                        <h2 className="text-xs font-semibold text-gray-400 tracking-wider uppercase mb-3 px-1">
+                                            OTHERS
+                                        </h2>
+                                    )}
+                                    <div className="columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-4 space-y-4">
+                                        {otherNotes.map((note) => (
+                                            <NoteCard
+                                                key={getNoteId(note)}
+                                                note={note}
+                                                onDelete={handleDeleteNote}
+                                                onTogglePin={handleTogglePin}
+                                                onClick={() => setActiveNote(note)}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Empty State */}
+                            {notes.length === 0 && (
+                                <div className="text-center py-20 text-gray-500">
+                                    <p className="text-lg">No notes yet. Take a note above!</p>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             </main>
@@ -310,7 +450,7 @@ const NoteTaking = () => {
             {activeNote && (
                 <div
                     className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-                    onClick={() => setActiveNote(null)}
+                    onClick={handleCloseModal}
                 >
                     <div
                         className="bg-[#282a30] border border-gray-700/80 rounded-2xl max-w-2xl w-full p-5 shadow-2xl relative flex flex-col max-h-[88vh] overflow-hidden transition-all duration-200"
@@ -331,6 +471,7 @@ const NoteTaking = () => {
                                             const updated = { ...activeNote, image: '' };
                                             setActiveNote(updated);
                                             updateNoteInList(updated);
+                                            scheduleNoteUpdate(getNoteId(updated), { image: '' });
                                         }}
                                         className="absolute top-3 right-3 p-1.5 bg-black/70 hover:bg-black/90 text-white rounded-full transition"
                                         title="Remove Image"
@@ -345,21 +486,22 @@ const NoteTaking = () => {
                                 <input
                                     type="text"
                                     placeholder="Title"
-                                    value={activeNote.title}
+                                    value={activeNote.title || ''}
                                     onChange={(e) => {
-                                        const updated = { ...activeNote, title: e.target.value };
+                                        const nextTitle = e.target.value;
+                                        const updated = { ...activeNote, title: nextTitle };
                                         setActiveNote(updated);
                                         updateNoteInList(updated);
+                                        scheduleNoteUpdate(getNoteId(updated), { title: nextTitle });
                                     }}
                                     className="bg-transparent text-white font-semibold text-xl outline-none w-full"
                                 />
                                 <button
-                                    onClick={(e) => handleTogglePin(activeNote.id, e)}
-                                    className={`p-2 rounded-full transition ${
-                                        activeNote.pinned
-                                            ? 'text-yellow-400 bg-yellow-400/10'
-                                            : 'text-gray-400 hover:text-gray-200 hover:bg-gray-700/40'
-                                    }`}
+                                    onClick={(e) => handleTogglePin(getNoteId(activeNote), e)}
+                                    className={`p-2 rounded-full transition ${activeNote.pinned
+                                        ? 'text-yellow-400 bg-yellow-400/10'
+                                        : 'text-gray-400 hover:text-gray-200 hover:bg-gray-700/40'
+                                        }`}
                                     title={activeNote.pinned ? 'Unpin note' : 'Pin note'}
                                 >
                                     <Pin
@@ -373,11 +515,13 @@ const NoteTaking = () => {
                             <textarea
                                 ref={modalTextareaRef}
                                 placeholder="Note..."
-                                value={activeNote.content}
+                                value={activeNote.content || ''}
                                 onChange={(e) => {
-                                    const updated = { ...activeNote, content: e.target.value };
+                                    const nextContent = e.target.value;
+                                    const updated = { ...activeNote, content: nextContent };
                                     setActiveNote(updated);
                                     updateNoteInList(updated);
+                                    scheduleNoteUpdate(getNoteId(updated), { content: nextContent });
                                 }}
                                 rows={1}
                                 className="bg-transparent text-gray-200 text-sm outline-none resize-none w-full leading-relaxed overflow-hidden min-h-15"
@@ -405,7 +549,7 @@ const NoteTaking = () => {
                                 <button
                                     type="button"
                                     title="Delete note"
-                                    onClick={(e) => handleDeleteNote(activeNote.id, e)}
+                                    onClick={(e) => handleDeleteNote(getNoteId(activeNote), e)}
                                     className="p-2 hover:bg-red-400/10 hover:text-red-400 rounded-full transition"
                                 >
                                     <Trash2 size={18} />
@@ -414,7 +558,7 @@ const NoteTaking = () => {
 
                             <button
                                 type="button"
-                                onClick={() => setActiveNote(null)}
+                                onClick={handleCloseModal}
                                 className="px-5 py-1.5 text-xs font-semibold bg-gray-700/80 hover:bg-gray-600 text-white rounded-lg transition"
                             >
                                 Close
@@ -429,6 +573,7 @@ const NoteTaking = () => {
 
 function NoteCard({ note, onDelete, onTogglePin, onClick }) {
     const [isHovered, setIsHovered] = useState(false);
+    const noteId = getNoteId(note);
 
     return (
         <div
@@ -457,12 +602,11 @@ function NoteCard({ note, onDelete, onTogglePin, onClick }) {
                         </h3>
                     )}
                     <button
-                        onClick={(e) => onTogglePin(note.id, e)}
-                        className={`p-1.5 rounded-full transition-opacity duration-200 ${
-                            note.pinned
-                                ? 'text-yellow-400 opacity-100'
-                                : 'text-gray-400 hover:text-gray-200 opacity-0 group-hover:opacity-100'
-                        }`}
+                        onClick={(e) => onTogglePin(noteId, e)}
+                        className={`p-1.5 rounded-full transition-opacity duration-200 ${note.pinned
+                            ? 'text-yellow-400 opacity-100'
+                            : 'text-gray-400 hover:text-gray-200 opacity-0 group-hover:opacity-100'
+                            }`}
                         title={note.pinned ? 'Unpin note' : 'Pin note'}
                     >
                         <Pin size={16} className={note.pinned ? 'fill-yellow-400' : ''} />
@@ -482,7 +626,7 @@ function NoteCard({ note, onDelete, onTogglePin, onClick }) {
                 className={`flex items-center justify-end mt-4 pt-2 border-t border-gray-700/30 transition-opacity duration-200 ${isHovered ? 'opacity-100' : 'opacity-0'}`}
             >
                 <button
-                    onClick={(e) => onDelete(note.id, e)}
+                    onClick={(e) => onDelete(noteId, e)}
                     className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition"
                     title="Delete note"
                 >
