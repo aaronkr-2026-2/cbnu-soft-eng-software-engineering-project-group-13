@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../../context/AuthContext';
 
 const AuthPage = ({ initialMode = 'signin' }) => {
     const navigate = useNavigate();
+    const location = useLocation();
     const { signInWithEmail, signUpWithEmail, signInWithGoogle, resetPassword } = useAuth();
+
+    // Destination the user originally tried to visit (defaults to '/' if they opened /signin directly)
+    const redirectTo = location.state?.from?.pathname || '/';
 
     const [mode, setMode] = useState(initialMode); // 'signin' | 'signup'
     const [name, setName] = useState('');
@@ -74,13 +79,15 @@ const AuthPage = ({ initialMode = 'signin' }) => {
                     email: email.trim(),
                     password,
                 });
+                toast.success('Account created! Welcome aboard.');
             } else {
                 await signInWithEmail({
                     email: email.trim(),
                     password,
                 });
+                toast.success('Signed in successfully!');
             }
-            navigate('/');
+            navigate(redirectTo, { replace: true });
         } catch (error) {
             setErrorMessage(error?.message || 'Authentication failed. Please try again.');
         } finally {
@@ -93,7 +100,8 @@ const AuthPage = ({ initialMode = 'signin' }) => {
         setIsGoogleLoading(true);
         try {
             await signInWithGoogle();
-            navigate('/');
+            toast.success('Signed in with Google!');
+            navigate(redirectTo, { replace: true });
         } catch (error) {
             setErrorMessage(error?.message || 'Google sign-in failed. Please try again.');
         } finally {
