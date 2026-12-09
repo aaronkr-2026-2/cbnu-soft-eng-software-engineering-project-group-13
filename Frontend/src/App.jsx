@@ -1,5 +1,5 @@
 import { RouterProvider } from 'react-router-dom';
-import router from './Routes/Routes';
+import router from './Routes/Routes/Routes';
 import { PomodoroProvider } from './context/PomodoroContext';
 import { AuthProvider } from './context/AuthContext';
 
