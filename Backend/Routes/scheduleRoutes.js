@@ -18,19 +18,25 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
   try {
-    const { title, description, startAt, endAt } = req.body;
-    if (!title?.trim() || !startAt) {
+    const { title, text, description, dateKey, startAt, endAt, completed } =
+      req.body;
+    const resolvedText = (text ?? title ?? "").trim();
+
+    if (!resolvedText || !startAt) {
       return res
         .status(400)
-        .json({ message: "Title and start time are required." });
+        .json({ message: "Task text and start time are required." });
     }
 
     const item = await Schedule.create({
       userId: req.user.uid,
-      title: title.trim(),
+      title: (title ?? resolvedText).trim(),
+      text: resolvedText,
       description: description ?? "",
+      dateKey: dateKey ?? "",
       startAt: new Date(startAt),
       endAt: endAt ? new Date(endAt) : undefined,
+      completed: Boolean(completed),
     });
     res.status(201).json(item);
   } catch {
