@@ -14,7 +14,6 @@ const Pomodoro = () => {
         toggleTimer,
         resetTimer,
         updateSettings,
-        handleTimerEnd,
         setAmbientSound,
     } = usePomodoro();
 
@@ -32,6 +31,13 @@ const Pomodoro = () => {
         };
         updateSettings(newSettings);
         setIsSettingsOpen(false);
+    };
+
+    const handleSkipMode = () => {
+        const modeOrder = ['work', 'shortBreak', 'longBreak'];
+        const currentIndex = modeOrder.indexOf(mode);
+        const nextMode = modeOrder[(currentIndex + 1) % modeOrder.length];
+        switchMode(nextMode);
     };
 
     const formatTime = (seconds) => {
@@ -160,10 +166,10 @@ const Pomodoro = () => {
                     </div>
 
                     {/* Controls */}
-                    <div className="flex items-center gap-4 mt-4">
+                    <div className="grid grid-cols-[3rem_1fr_3rem] items-center gap-3 w-full max-w-xs mt-4">
                         <button
                             onClick={resetTimer}
-                            className="btn btn-circle btn-outline border-base-300 hover:bg-base-200"
+                            className="btn btn-circle btn-outline border-base-300 hover:bg-base-200 justify-self-center"
                             title="Reset"
                         >
                             <svg
@@ -184,15 +190,15 @@ const Pomodoro = () => {
 
                         <button
                             onClick={toggleTimer}
-                            className={`btn btn-lg btn-wide ${isRunning ? 'btn-warning' : 'btn-primary'} text-white shadow-lg`}
+                            className={`btn btn-lg w-full ${isRunning ? 'btn-warning' : 'btn-primary'} text-white shadow-lg`}
                         >
                             {isRunning ? 'PAUSE' : 'START'}
                         </button>
 
                         <button
-                            onClick={handleTimerEnd}
-                            className="btn btn-circle btn-outline border-base-300 hover:bg-base-200"
-                            title="Skip"
+                            onClick={handleSkipMode}
+                            className="btn btn-circle btn-outline border-base-300 hover:bg-base-200 justify-self-center"
+                            title="Next Mode"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -233,11 +239,10 @@ const Pomodoro = () => {
                                     <button
                                         key={key}
                                         onClick={() => setAmbientSound(key)}
-                                        className={`flex flex-col items-center justify-center p-2 rounded-xl border transition-all ${
-                                            isActive
+                                        className={`flex flex-col items-center justify-center p-2 rounded-xl border transition-all ${isActive
                                                 ? 'bg-primary text-primary-content border-primary shadow-md'
                                                 : 'bg-base-200 border-base-300 hover:bg-base-300 text-base-content/80'
-                                        }`}
+                                            }`}
                                         title={label}
                                     >
                                         <Icon size={18} />
