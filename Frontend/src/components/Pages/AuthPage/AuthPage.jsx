@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Sparkles, BadgeCheck, ClockFading } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Sparkles } from 'lucide-react';
+import { useAuth } from '../../../context/AuthContext';
 
-const AuthPage = ({
-    initialMode = 'signin', // 'signin' | 'signup'
-    onEmailSignIn,
-    onEmailSignUp,
-    onGoogleAuth,
-    onResetPassword,
-}) => {
+const AuthPage = ({ initialMode = 'signin' }) => {
+    const navigate = useNavigate();
+    const { signInWithEmail, signUpWithEmail, signInWithGoogle, resetPassword } = useAuth();
+
     const [mode, setMode] = useState(initialMode); // 'signin' | 'signup'
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
@@ -70,27 +69,18 @@ const AuthPage = ({
         setIsSubmitting(true);
         try {
             if (isSignUp) {
-                if (onEmailSignUp) {
-                    await onEmailSignUp({
-                        name: name.trim(),
-                        email: email.trim(),
-                        password,
-                    });
-                } else {
-                    // Replace with Firebase: createUserWithEmailAndPassword + updateProfile
-                    setInfoMessage('Account created! Connect Firebase createUserWithEmailAndPassword here.');
-                }
+                await signUpWithEmail({
+                    name: name.trim(),
+                    email: email.trim(),
+                    password,
+                });
             } else {
-                if (onEmailSignIn) {
-                    await onEmailSignIn({
-                        email: email.trim(),
-                        password,
-                    });
-                } else {
-                    // Replace with Firebase: signInWithEmailAndPassword
-                    setInfoMessage('Signed in! Connect Firebase signInWithEmailAndPassword here.');
-                }
+                await signInWithEmail({
+                    email: email.trim(),
+                    password,
+                });
             }
+            navigate('/');
         } catch (error) {
             setErrorMessage(error?.message || 'Authentication failed. Please try again.');
         } finally {
@@ -102,12 +92,8 @@ const AuthPage = ({
         resetFeedback();
         setIsGoogleLoading(true);
         try {
-            if (onGoogleAuth) {
-                await onGoogleAuth(mode);
-            } else {
-                // Replace with Firebase: signInWithPopup(auth, googleProvider)
-                setInfoMessage('Google auth triggered! Connect Firebase GoogleAuthProvider here.');
-            }
+            await signInWithGoogle();
+            navigate('/');
         } catch (error) {
             setErrorMessage(error?.message || 'Google sign-in failed. Please try again.');
         } finally {
@@ -123,9 +109,7 @@ const AuthPage = ({
             return;
         }
         try {
-            if (onResetPassword) {
-                await onResetPassword(trimmedEmail);
-            }
+            await resetPassword(trimmedEmail);
             setInfoMessage(`Password reset instructions sent to ${trimmedEmail}.`);
         } catch (error) {
             setErrorMessage(error?.message || 'Could not send password reset email.');
@@ -140,7 +124,7 @@ const AuthPage = ({
                     <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                             <span className="p-2 rounded-xl bg-primary/10 text-primary">
-                                <ClockFading className="w-5 h-5" />
+                                <Sparkles className="w-5 h-5" />
                             </span>
                             <span className="text-xl font-bold tracking-wide">Pomodoro NoteTaker</span>
                         </div>
@@ -276,7 +260,10 @@ const AuthPage = ({
 
                         <div className="form-control w-full">
                             <div className="flex items-center justify-between py-1">
-                                <label htmlFor="auth-password" className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
+                                <label
+                                    htmlFor="auth-password"
+                                    className="text-xs font-semibold uppercase tracking-wider text-base-content/70"
+                                >
                                     Password
                                 </label>
                                 {!isSignUp && (
