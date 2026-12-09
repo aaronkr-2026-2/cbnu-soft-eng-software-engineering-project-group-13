@@ -30,5 +30,5 @@ app.use("/api/notes", noteRoutes);
 app.use("/api/schedules", scheduleRoutes);
 
 app.listen(PORT, () => {
-  console.log(`Backend server running on http://localhost:${PORT}`);
+  console.log(`Backend server running on port ${PORT}`);
 });
