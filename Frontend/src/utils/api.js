@@ -1,6 +1,6 @@
 import { auth } from '../firebase/firebase.config';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL_NETLIFY || 'http://localhost:5000';
 
 async function requestWithAuth(endpoint, options = {}) {
     const currentUser = auth.currentUser;
