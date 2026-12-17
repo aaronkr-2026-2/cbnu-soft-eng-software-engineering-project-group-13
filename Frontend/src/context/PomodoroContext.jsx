@@ -1,23 +1,17 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 
-import rainSound from '../assets/audio/rain-sounds.mp3';
-import cafeSound from '../assets/audio/Cafe.mp3';
-import forestSound from '../assets/audio/forest.mp3';
-import wavesSound from '../assets/audio/ocean waves.mp3';
-import whiteNoiseSound from '../assets/audio/white noise.mp3';
-
 const DEFAULT_TIMES = {
     work: 25 * 60,
     shortBreak: 5 * 60,
     longBreak: 15 * 60,
 };
 
-const SOUND_OPTIONS = {
-    rain: rainSound,
-    cafe: cafeSound,
-    forest: forestSound,
-    waves: wavesSound,
-    whitenoise: whiteNoiseSound,
+const SOUND_URLS = {
+    rain: '../../public/audio/rain-sounds.mp3',
+    cafe: '../../public/audio/Cafe.mp3',
+    forest: '../../public/audio/forest.mp3',
+    waves: '../../public/audio/ocean waves.mp3',
+    whitenoise: '../../public/audio/white noise.mp3',
 };
 
 const PomodoroContext = createContext();
@@ -85,21 +79,28 @@ export const PomodoroProvider = ({ children }) => {
         return () => clearInterval(timerRef.current);
     }, [isRunning, handleTimerEnd]);
 
-    // Updated Ambient Sound Logic: Plays ONLY when a sound is selected AND the timer is running
+    // On-Demand Ambient Sound Logic: Plays ONLY when a sound is selected AND the timer is running
     useEffect(() => {
-        if (activeSound && isRunning) {
+        const src = activeSound ? SOUND_URLS[activeSound] : null;
+
+        if (src && isRunning) {
             if (!audioRef.current) {
-                audioRef.current = new Audio(SOUND_OPTIONS[activeSound]);
-                audioRef.current.loop = true;
-            } else {
-                audioRef.current.src = SOUND_OPTIONS[activeSound];
-            }
-            audioRef.current.play().catch((err) => console.log('Audio play error:', err));
-        } else {
-            if (audioRef.current) {
+                const audio = new Audio();
+                audio.preload = 'none';
+                audio.loop = true;
+                audio.src = src;
+                audioRef.current = audio;
+            } else if (audioRef.current.getAttribute('src') !== src) {
                 audioRef.current.pause();
-                audioRef.current = null;
+                audioRef.current.src = src;
+                audioRef.current.load();
             }
+
+            audioRef.current.play().catch((err) => console.log('Audio play error:', err));
+        } else if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+            audioRef.current = null;
         }
 
         return () => {
@@ -124,7 +125,7 @@ export const PomodoroProvider = ({ children }) => {
 
     const setAmbientSound = (soundKey) => {
         if (activeSound === soundKey) {
-            setActiveSound(null); // Turn off if clicked again
+            setActiveSound(null);
         } else {
             setActiveSound(soundKey);
         }
