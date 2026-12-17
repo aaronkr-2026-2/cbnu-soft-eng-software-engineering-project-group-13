@@ -1,0 +1,54 @@
+hash,date,week,author,ai,files,added,deleted,churn,subject
+a9c56d2c,2026-09-16,2026-09-14,Dev1,0,3,188,0,188,Initial commit
+4aab694b,2026-09-16,2026-09-14,Dev1,0,13,162,0,162,chore: set up the reactjs tailwind css and daisyui
+1a2e7b18,2026-09-16,2026-09-14,Dev1,0,2,43,2,45,feat: Navbar is added
+ccd79756,2026-09-16,2026-09-14,Dev1,0,3,13,9,22,fix: navbar is sorted and react router is installled
+ef44d04d,2026-09-17,2026-09-14,Dev1,0,4,36,2,38,feat: implemented react router path
+e906baf1,2026-09-17,2026-09-14,Dev1,0,4,37,7,44,chore: fixed the routes and pages
+b2fc081e,2026-09-17,2026-09-14,Dev1,0,5,344,12,356,feat: Pomodoro timer is added
+9159925f,2026-09-17,2026-09-14,Dev1,0,3,188,0,188,Initial commit
+504ad762,2026-09-17,2026-09-14,Dev1,0,1,12,0,12,[Classroom 50] Initialize .classroom50.yaml and autograde workflow (gh student accept)
+51dbac43,2026-09-17,2026-09-14,Dev1,0,0,0,0,0,[Classroom 50] Open Feedback PR (gh student accept)
+0c0451e6,2026-09-17,2026-09-14,Dev1,0,1,3,2,5,chore: Checking if the code is pushing on the right repo or not
+7fc7d495,2026-09-17,2026-09-14,Dev1,0,20,11,0,11,chore: moved to the separate folder (Frontend and Backend)
+3cce5fec,2026-09-17,2026-09-14,Dev1,0,1,2,13,15,Update README.md
+957df1b3,2026-09-17,2026-09-14,Dev1,0,1,2,5,7,chore: added product vision
+1588da33,2026-10-01,2026-09-28,Dev1,0,4,262,4,266,feat: added basic note taking feature. Currently storing the notes on localstorage.
+40ba5599,2026-10-01,2026-09-28,Dev1,0,1,13,1,14,fix: fixed the netlify error of initial note taking problem.
+2894632e,2026-10-01,2026-09-28,Dev1,0,1,1,0,1,fix: fixed the netlify rerouting problem
+59f1aafe,2026-10-01,2026-09-28,Dev1,0,1,10,0,10,chore: Added AI Log in the readme file
+6050c8d9,2026-10-01,2026-09-28,Dev1,0,1,5,5,10,chore: added bullet points on the readme files
+72b79f78,2026-10-01,2026-09-28,Dev1,0,1,2,0,2,chore: added live link on the readme file
+11bf689f,2026-10-01,2026-09-28,Dev1,0,1,85,24,109,feat: added image adding feature to the note
+718f47db,2026-10-01,2026-09-28,Dev1,0,1,1,0,1,chore: sprint file for next week assignment
+b88cc9f9,2026-10-08,2026-10-05,Dev1,0,1,62,1,63,chore: added sprint file
+70ee35ef,2026-10-08,2026-10-05,Dev1,0,1,5,3,8,fix; fixed the responsiveness of the note tabs
+2aed6f4f,2026-10-08,2026-10-05,Dev1,0,1,14,6,20,chore: added AI log
+149f0e4e,2026-10-08,2026-10-05,Dev1,0,1,0,10,10,chore: removed AI log form the readme file
+51773411,2026-10-08,2026-10-05,Dev1,0,2,43,0,43,chore: added persona file and currently available features list on readme file
+0d6d04da,2026-10-14,2026-10-12,Dev1,0,1,321,4,325,feat; added schedulre feature (Currently storing data in the local storage)
+bf06ee94,2026-10-15,2026-10-12,Dev1,0,1,168,15,183,fix: fixed the note tab size
+b3815099,2026-10-15,2026-10-12,Dev1,0,1,30,1,31,chore: added the architecture of the frontend side of the project
+afca3616,2026-10-15,2026-10-12,Dev1,0,1,36,25,61,fix: fixed the architecture of the project in readme file
+1ec0ffee,2026-10-29,2026-10-26,Dev1,0,4,152,227,379,fix: fixed the timer reset problem with context
+3c50ff1c,2026-11-05,2026-11-02,Dev1,0,2,130,29,159,feat: added the audio ambient mode into the pomodoro timer
+fe13ff39,2026-11-05,2026-11-02,Dev1,0,1,1,1,2,fix: fixed the route which were causing build issue in netlify
+bcdc040e,2026-11-05,2026-11-02,Dev1,0,1,3,3,6,chore: testing auto deployment
+eafcdfac,2026-11-05,2026-11-02,Dev1,0,1,1,1,2,chore: test
+c9c23677,2026-11-19,2026-11-16,Dev1,0,14,383,186,569,chore; added eslint and prettier into the project and formatted all the  document
+0fce7939,2026-12-03,2026-11-30,Dev1,0,3,90,32,122,test: test file added
+c003c851,2026-12-09,2026-12-07,Dev1,0,2,396,0,396,feat; designed the signin and signup page
+01e94608,2026-12-09,2026-12-07,Dev1,0,8,133,41,174,feat: google  and email pass login system added
+8147d431,2026-12-09,2026-12-07,Dev1,0,2,119,31,150,feat: logout feature is added
+df8a301f,2026-12-09,2026-12-07,Dev1,0,3,39,8,47,feat: added protected route.
+72cc0740,2026-12-09,2026-12-07,Dev1,0,3,26,0,26,chore: added  react hot toast for better user experience
+cce1d3fb,2026-12-09,2026-12-07,Dev1,0,1,11,3,14,chore; now user will be redirected to that page where they wanted to go before login
+6b9fdb3d,2026-12-10,2026-12-07,Dev1,0,12,588,123,711,feat: added the backend and added the api to the note taking app in the frontend
+8761cbbf,2026-12-10,2026-12-07,Dev1,0,3,232,76,308,Feat: Now we can save and get the data from the database.
+7824869d,2026-12-10,2026-12-07,Dev1,0,1,2,1,3,chore: node_modules files is added inside the gitignore file
+4dc5db05,2026-12-10,2026-12-07,Dev1,0,1,1,1,2,fix: fixed the server running into port 5000
+5b8cc948,2026-12-10,2026-12-07,Dev1,0,1,16,11,27,chore: fixed the off centered button and the mode changing button
+7f181a50,2026-12-10,2026-12-07,Dev1,0,1,1,1,2,chore: cleaning up comments
+d3a7ac2a,2026-12-10,2026-12-07,Dev1,0,0,0,0,0,chore: project ppt is uploaded
+545b9849,2026-12-15,2026-12-14,Dev1,0,1,31,3,34,chore; updated AI Log
+7579bd9d,2026-12-15,2026-12-14,Dev1,0,1,6,6,12,chore; fixed the AI Log dates so that we can get the stats
