@@ -70,7 +70,7 @@ Each part of the project has its own `package.json` and dependencies, so backend
 ### 1. Clone the Repository
 
 ```bash
-git clone [https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13.git](https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13)
+git clone [https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13.git](https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13.git)
 cd cbnu-soft-eng-software-engineering-project-group-13
 ```
 
