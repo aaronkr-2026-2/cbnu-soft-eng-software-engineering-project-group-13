@@ -22,36 +22,94 @@ Creating a website where people can access the features of three separate softwa
 
 ```text
 cbnu-soft-eng-software-engineering/
-├── Frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   └── Navbar/
-│   │   ├── Pages/
-│   │   │   ├── NoteTaking/
-│   │   │   │   └── NoteTaking.jsx
-│   │   │   ├── Pomodoro/
-│   │   │   │   └── Pomodoro.jsx
-│   │   │   └── Schedule/
-│   │   │       └── Schedule.jsx
-│   │   ├── Routes/
-│   │   ├── layout/
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
+├── analysis/
+├── Backend/
+│   ├── config/
+│   ├── middleware/
+│   ├── models/
+│   ├── node_modules/
+│   ├── Routes/
+│   ├── .env
 │   ├── .gitignore
-│   ├── eslint.config.js
-│   ├── index.html
 │   ├── package-lock.json
 │   ├── package.json
-│   └── vite.config.js
+│   └── server.js
+├── Frontend/
+├── Reports/
 ├── resources/
 ├── .classroom50.yaml
+├── .gitignore
 ├── AI_LOG.md
+├── lh-after.json
+├── lh-before.report-1.html
+├── lh-before.report-1.json
+├── lh-before.report-2.html
+├── lh-before.report-2.json
 ├── package-lock.json
 ├── package.json
 ├── personas.md
 ├── README.md
+├── repostats.py
 └── sprint.md
+```
+
+---
+
+## `Project Documentation`
+
+- [AI_LOG.md](./AI_LOG.md)
+- [personas.md](./personas.md)
+- [sprint.md](./sprint.md)
+
+---
+
+## `How to Run the Project`
+
+Each part of the project has its own `package.json` and dependencies, so backend and frontend packages are installed and run separately.
+
+### 1. Clone the Repository
+
+```bash
+git clone [https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13.git](https://github.com/aaronkr-2026-2/cbnu-soft-eng-software-engineering-project-group-13.git)
+cd cbnu-soft-eng-software-engineering-project-group-13
+```
+
+### 2. Install Dependencies
+
+Install the dependencies in the `Frontend` and `Backend` folders separately:
+
+**Frontend:**
+
+```bash
+cd Frontend
+npm install
+```
+
+**Backend:**
+
+```bash
+cd Backend
+npm install
+```
+
+### 3. Add Environment Variables
+
+Copy or check the `.env.example` files in the project/folders, create your `.env` files, and add your environment variable values before starting the app.
+
+### 4. Run the Project
+
+Open two terminals (one for the frontend and one for the backend) and run each separately using `npm run dev`:
+
+**Frontend:**
+
+```bash
+cd Frontend
+npm run dev
+```
+
+**Backend:**
+
+```bash
+cd Backend
+npm run dev
 ```
